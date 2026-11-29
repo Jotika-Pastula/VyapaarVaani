@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VyapaarVaani</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f6ff;
+      margin: 0;
+      padding: 25px;
+      color: #172554;
+    }
+    .container {
+      max-width: 750px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 18px;
+      box-shadow: 0 5px 20px #0001;
+    }
+    h1 { color: #1749c5; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 25px 0;
+    }
+    .card {
+      background: #edf3ff;
+      padding: 16px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .amount { font-size: 22px; font-weight: bold; }
+    button, select, input {
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #ccd5e5;
+      margin: 5px 0;
+    }
+    button {
+      background: #1749c5;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+    #record { font-size: 17px; }
+    li { padding: 8px; border-bottom: 1px solid #eee; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🎙️ VyapaarVaani</h1>
+  <p>Your Voice-Powered Business Assistant</p>
+
+  <label>Choose Language:</label><br>
+  <select id="language">
+    <option value="en-IN">English</option>
+    <option value="te-IN">తెలుగు</option>
+    <option value="hi-IN">हिन्दी</option>
+  </select>
+
+  <div class="cards">
+    <div class="card">
+      <p>Sales</p>
+      <div class="amount" id="sales">₹0</div>
+    </div>
+    <div class="card">
+      <p>Expenses</p>
+      <div class="amount" id="expenses">₹0</div>
+    </div>
+    <div class="card">
+      <p>Balance</p>
+      <div class="amount" id="profit">₹0</div>
+    </div>
+  </div>
+
+  <h3>Voice Assistant</h3>
+  <button id="record">🎤 Start Speaking</button>
+  <p id="status">Press the button and speak.</p>
+  <p id="transcript"></p>
+
+  <h3>Add Transaction Manually</h3>
+  <input id="amount" type="number" placeholder="Enter amount">
+  <select id="type">
+    <option value="sale">Sale</option>
+    <option value="expense">Expense</option>
+  </select>
+  <button id="add">Add Transaction</button>
+
+  <h3>Transaction History</h3>
+  <ul id="history"></ul>
+</div>
+
+<script>
+  let sales = 0;
+  let expenses = 0;
+
+  function update() {
+    document.getElementById("sales").textContent = "₹" + sales;
+    document.getElementById("expenses").textContent = "₹" + expenses;
+    document.getElementById("profit").textContent = "₹" + (sales-expenses);
+  }
+
+  function addTransaction(type, amount) {
+    if (!amount || amount <= 0) return;
+
+    if (type === "sale") sales += amount;
+    else expenses += amount;
+
+    const li = document.createElement("li");
+    li.textContent = (type === "sale" ? "Sale: " : "Expense: ") + "₹" + amount;
+    document.getElementById("history").prepend(li);
+    update();
+  }
+
+  document.getElementById("add").onclick = () => {
+    const amount = Number(document.getElementById("amount").value);
+    const type = document.getElementById("type").value;
+    addTransaction(type, amount);
+    document.getElementById("amount").value = "";
+  };
+
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  document.getElementById("record").onclick = () => {
+    if (!SpeechRecognition) {
+      document.getElementById("status").textContent =
+        "Voice recognition is not supported in this browser.";
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = document.getElementById("language").value;
+    recognition.onstart = () => {
+      document.getElementById("status").textContent = "Listening...";
+    };
+
+    recognition.onresult = (event) => {
+      const text = event.results[0][0].transcript;
+      document.getElementById("transcript").textContent = text;
+
+      const amount = Number(text.match(/\d+/)?.[0] || 0);
+      if (/sale|sold|ammaka|ammānu|అమ్మా|అమ్మాను/i.test(text)) {
+        addTransaction("sale", amount);
+      } else if (/expense|spent|ఖర్చు/i.test(text)) {
+        addTransaction("expense", amount);
+      } else {
+        document.getElementById("status").textContent =
+          "Please say a sale or expense with an amount.";
+        return;
+      }
+      document.getElementById("status").textContent = "Transaction recorded.";
+    };
+
+    recognition.onerror = () => {
+      document.getElementById("status").textContent =
+        "Could not recognize speech. Please try again.";
+    };
+
+    recognition.start();
+  };
+
+  update();
+</script>
+</body>
+</html>
